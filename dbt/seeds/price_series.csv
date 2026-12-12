@@ -1,0 +1,32 @@
+series_id,series_name,kind,county_code,market,commodity,unit,pricetype,priceflag,valid_from,valid_to
+nairobi,Nairobi,Wholesale,47,Nairobi,Maize,KG,Wholesale,actual,2006-01-01,2022-03-31
+nairobi,Nairobi,Wholesale,47,Kangemi (Nairobi),"Maize (white, dry)",90 KG,Wholesale,actual,2022-04-01,2099-12-31
+eldoret,Eldoret,Wholesale,27,Eldoret town (Uasin Gishu),Maize,KG,Wholesale,actual,2006-01-01,2022-04-30
+eldoret,Eldoret,Wholesale,27,Eldoret town (Uasin Gishu),"Maize (white, dry)",90 KG,Wholesale,actual,2022-05-01,2099-12-31
+kisumu,Kisumu,Wholesale,42,Kisumu,Maize,KG,Wholesale,actual,2006-01-01,2022-02-28
+kisumu,Kisumu,Wholesale,42,Kibuye (Kisumu),"Maize (white, dry)",90 KG,Wholesale,actual,2022-03-01,2099-12-31
+nakuru,Nakuru,Wholesale,32,Nakuru,Maize,KG,Wholesale,actual,2006-01-01,2022-04-30
+nakuru,Nakuru,Wholesale,32,Wakulima (Nakuru),"Maize (white, dry)",90 KG,Wholesale,actual,2022-05-01,2099-12-31
+mombasa,Mombasa,Wholesale,1,Mombasa,Maize,KG,Wholesale,actual,2006-01-01,2021-11-30
+mombasa,Mombasa,Wholesale,1,Kongowea (Mombasa),"Maize (white, dry)",90 KG,Wholesale,actual,2021-12-01,2099-12-31
+lodwar,Lodwar,Retail,23,Lodwar (Turkana),Maize (white),KG,Retail,actual,2006-01-01,2099-12-31
+mandera,Mandera,Retail,9,Mandera,Maize (white),KG,Retail,actual,2006-01-01,2099-12-31
+marsabit,Marsabit,Retail,10,Marsabit,Maize (white),KG,Retail,actual,2006-01-01,2099-12-31
+kitui,Kitui,Retail,15,Kitui,Maize (white),KG,Retail,actual,2006-01-01,2099-12-31
+garissa,Garissa,Retail,7,Garissa,Maize (white),KG,Retail,actual,2006-01-01,2099-12-31
+kilifi,Kilifi,Retail,3,Kilifi,Maize (white),KG,Retail,actual,2006-01-01,2099-12-31
+kajiado,Kajiado,Retail,34,Kajiado,Maize (white),KG,Retail,actual,2006-01-01,2099-12-31
+marigat,Marigat,Retail,30,Marigat (Baringo),Maize (white),KG,Retail,actual,2006-01-01,2099-12-31
+hola,Hola,Retail,4,Hola (Tana River),Maize (white),KG,Retail,actual,2006-01-01,2099-12-31
+kakuma,Kakuma and Kalobeyei camps,Camp retail,23,Kakuma 2,Maize,KG,Retail,aggregate,2021-01-01,2099-12-31
+kakuma,Kakuma and Kalobeyei camps,Camp retail,23,Kakuma 3,Maize,KG,Retail,aggregate,2021-01-01,2099-12-31
+kakuma,Kakuma and Kalobeyei camps,Camp retail,23,Kakuma 4,Maize,KG,Retail,aggregate,2021-01-01,2099-12-31
+kakuma,Kakuma and Kalobeyei camps,Camp retail,23,Ethiopia (Kakuma),Maize,KG,Retail,aggregate,2021-01-01,2099-12-31
+kakuma,Kakuma and Kalobeyei camps,Camp retail,23,HongKong (Kakuma),Maize,KG,Retail,aggregate,2021-01-01,2099-12-31
+kakuma,Kakuma and Kalobeyei camps,Camp retail,23,Mogadishu (Kakuma),Maize,KG,Retail,aggregate,2021-01-01,2099-12-31
+kakuma,Kakuma and Kalobeyei camps,Camp retail,23,Kalobeyei (Village 1),Maize,KG,Retail,aggregate,2021-01-01,2099-12-31
+kakuma,Kakuma and Kalobeyei camps,Camp retail,23,Kalobeyei (Village 2),Maize,KG,Retail,aggregate,2021-01-01,2099-12-31
+kakuma,Kakuma and Kalobeyei camps,Camp retail,23,Kalobeyei (Village 3),Maize,KG,Retail,aggregate,2021-01-01,2099-12-31
+dadaab,Dadaab camps,Camp retail,7,IFO (Daadab),Maize,KG,Retail,aggregate,2021-01-01,2099-12-31
+dadaab,Dadaab camps,Camp retail,7,Hagadera (Daadab),Maize,KG,Retail,aggregate,2021-01-01,2099-12-31
+dadaab,Dadaab camps,Camp retail,7,Dagahaley (Daadab),Maize,KG,Retail,aggregate,2021-01-01,2099-12-31

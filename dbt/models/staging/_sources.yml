@@ -1,0 +1,21 @@
+version: 2
+
+sources:
+  - name: raw
+    schema: raw
+    description: Source files loaded as text by ingest/load_raw.py. raw._loads records each file's SHA-256.
+    tables:
+      - name: wfp_prices
+        description: WFP VAM food prices for Kenya, one row per market, commodity, unit, price type and month.
+      - name: wfp_markets
+        description: WFP's market list with coordinates and admin areas.
+      - name: wfp_rainfall_subnational
+        description: WFP's CHIRPS v2 rainfall indicators by dekad for some Kenyan counties and sub-counties. Used only as a cross-check.
+      - name: admin_boundaries
+        description: OCHA COD-AB county (admin 1) and sub-county (admin 2) boundaries as WKT.
+      - name: chirps_grid
+        description: The 0.05 degree CHIRPS v3.0 grid over Kenya, one row per cell.
+      - name: chirps_monthly
+        description: CHIRPS v3.0 monthly rainfall in millimetres per cell, January 1991 onwards. Sea cells are left out.
+      - name: worldbank_cpi
+        description: Kenya's consumer price index (2010 = 100), annual, from the World Bank API (FP.CPI.TOTL).

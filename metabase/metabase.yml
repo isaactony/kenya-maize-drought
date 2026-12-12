@@ -1,0 +1,277 @@
+# The Metabase layer as code. Deployed by `python -I metabase/deploy.py --prune` after `metabase/connect.py`.
+#
+# Shorthand the deployer expands:
+#   "@column"          → a field ref on the question's model, typed from that model's columns
+#   "@column|month"    → the same, bucketed by month
+#   "metric:Name"      → one of the metrics below
+#   source: model:Name → built on that model in Metabase's visual editor
+# Questions with `sql:` are native SQL against the marts schema.
+
+collection: Kenya maize and rainfall
+
+models:
+  - name: Maize prices
+    description: Maize grain prices per kilogram for each series and month, from WFP. Real prices are in 2025 shillings.
+    sql: |
+      select series_id, series_name, kind, county_name, month, price_per_kg, real_price_per_kg, change_on_year,
+             quotes, markets, county_rain_share_3m, county_rain_share_12m
+      from marts.mart_maize_prices_monthly
+    columns:
+      series_id:             {type: Text, name: Series code}
+      series_name:           {type: Text, name: Series, semantic: Category}
+      kind:                  {type: Text, name: Kind, semantic: Category}
+      county_name:           {type: Text, name: County, semantic: Category}
+      month:                 {type: Date, name: Month}
+      price_per_kg:          {type: Decimal, name: Price per kg}
+      real_price_per_kg:     {type: Decimal, name: Real price per kg}
+      change_on_year:        {type: Decimal, name: Change on a year earlier, settings: {number_style: percent, decimals: 0}}
+      quotes:                {type: BigInteger, name: Quotes}
+      markets:               {type: Text, name: Markets}
+      county_rain_share_3m:  {type: Decimal, name: County rain last 3 months, settings: {number_style: percent, decimals: 0}}
+      county_rain_share_12m: {type: Decimal, name: County rain last 12 months, settings: {number_style: percent, decimals: 0}}
+
+  - name: County seasons
+    description: The long rains (March to May) and short rains (October to December) for every county and year, against the 1991-2020 normal. CHIRPS v3.0.
+    sql: |
+      select s.county_code, s.county_name, s.year, s.season, s.season_label, s.rain_mm, s.normal_mm, s.share_of_normal,
+             s.is_poor, s.rank_driest, d.is_dry_county, d.is_maize_belt
+      from marts.mart_county_seasons s join marts.dim_county d using (county_code)
+    columns:
+      county_code:     {type: Integer, name: County code}
+      county_name:     {type: Text, name: County, semantic: Category}
+      year:            {type: Integer, name: Year}
+      season:          {type: Text, name: Season, semantic: Category}
+      season_label:    {type: Text, name: Season and year}
+      rain_mm:         {type: Decimal, name: "Rain, mm"}
+      normal_mm:       {type: Decimal, name: "Normal, mm"}
+      share_of_normal: {type: Decimal, name: Share of normal, settings: {number_style: percent, decimals: 0}}
+      is_poor:         {type: Boolean, name: Poor season}
+      rank_driest:     {type: BigInteger, name: Rank among driest since 1991}
+      is_dry_county:   {type: Boolean, name: Dry county}
+      is_maize_belt:   {type: Boolean, name: Maize belt}
+
+  - name: Seasons and prices
+    description: Every rainy season since 2006 with Kenya-wide rainfall and the change in the real wholesale maize price from before the season to after it.
+    sql: |
+      select year, season, season_order, season_label, kenya_share_of_normal, maize_belt_share_of_normal,
+             dry_counties_share_of_normal, rain_outcome, real_price_before, real_price_after, real_price_change
+      from marts.mart_season_price_response
+    columns:
+      year:                         {type: Integer, name: Year}
+      season:                       {type: Text, name: Season, semantic: Category}
+      season_order:                 {type: Integer, name: Season order}
+      season_label:                 {type: Text, name: Season and year}
+      kenya_share_of_normal:        {type: Decimal, name: Kenya rain, settings: {number_style: percent, decimals: 0}}
+      maize_belt_share_of_normal:   {type: Decimal, name: Maize belt rain, settings: {number_style: percent, decimals: 0}}
+      dry_counties_share_of_normal: {type: Decimal, name: Dry counties rain, settings: {number_style: percent, decimals: 0}}
+      rain_outcome:                 {type: Text, name: Rains, semantic: Category}
+      real_price_before:            {type: Decimal, name: Real price before}
+      real_price_after:             {type: Decimal, name: Real price after}
+      real_price_change:            {type: Decimal, name: Price change, settings: {number_style: percent, decimals: 0}}
+
+metrics:
+  - name: Average price change
+    model: Seasons and prices
+    description: Mean change in the real wholesale maize price from the three months before a season to months three to eight after it starts.
+    aggregation: [avg, "@real_price_change"]
+
+dashboards:
+
+  # -------------------------------------------------------------------------------------------
+  - name: Maize prices and rainfall
+    description: Wholesale maize prices in Nairobi, Eldoret and Kisumu against Kenya's rainy seasons, 2006 to 2026.
+    cards:
+      - name: Poor rainy seasons since 2006
+        source: model:Seasons and prices
+        display: scalar
+        layout: [0, 0, 6, 3]
+        query: {aggregation: [[count]], filter: ["=", "@rain_outcome", "Poor season"]}
+      - name: Price change after a poor season
+        source: model:Seasons and prices
+        display: scalar
+        layout: [6, 0, 6, 3]
+        query: {aggregation: ["metric:Average price change"], filter: ["=", "@rain_outcome", "Poor season"]}
+        viz: {column_settings: {'["name","Average price change"]': {number_style: percent, decimals: 0}}}
+      - name: Price change after a normal season
+        source: model:Seasons and prices
+        display: scalar
+        layout: [12, 0, 6, 3]
+        query: {aggregation: ["metric:Average price change"], filter: ["=", "@rain_outcome", "Normal or wet season"]}
+        viz: {column_settings: {'["name","Average price change"]': {number_style: percent, decimals: 0}}}
+      - name: Latest Nairobi wholesale price, per kg
+        display: scalar
+        layout: [18, 0, 6, 3]
+        sql: |
+          select round(price_per_kg::numeric, 1) as "KES per kg"
+          from marts.mart_maize_prices_monthly
+          where series_id = 'nairobi' and price_per_kg is not null
+          order by month desc limit 1
+      - name: Wholesale maize, KES per kg in 2025 shillings
+        source: model:Maize prices
+        display: line
+        layout: [0, 3, 24, 9]
+        query:
+          aggregation: [[avg, "@real_price_per_kg"]]
+          breakout: ["@month|month", "@series_name"]
+          filter: ["and", ["=", "@kind", "Wholesale"], ["=", "@series_name", "Nairobi", "Eldoret", "Kisumu"]]
+        viz:
+          graph.x_axis.title_text: ""
+          graph.y_axis.title_text: ""
+          graph.show_values: false
+      - name: Kenya rainfall by season, share of normal
+        display: bar
+        layout: [0, 12, 12, 9]
+        sql: |
+          select season_label as "Season", kenya_share_of_normal as "Share of normal"
+          from marts.mart_seasons_national where year >= 2006 order by year, season_order
+        viz:
+          graph.dimensions: ["Season"]
+          graph.metrics: ["Share of normal"]
+          graph.x_axis.title_text: ""
+          graph.y_axis.title_text: ""
+          column_settings: {'["name","Share of normal"]': {number_style: percent, decimals: 0}}
+      - name: Price change after each poor season
+        source: model:Seasons and prices
+        display: table
+        layout: [12, 12, 12, 9]
+        query:
+          fields: ["@season_label", "@kenya_share_of_normal", "@real_price_change"]
+          filter: ["=", "@rain_outcome", "Poor season"]
+          order-by: [["asc", "@year"], ["asc", "@season_order"]]
+        viz:
+          table.column_formatting:
+            - {columns: ["real_price_change"], type: range, colors: ["#F7F9FC", "#B4462F"], min_type: custom, min_value: 0,
+               max_type: custom, max_value: 1, highlight_row: false}
+
+  # -------------------------------------------------------------------------------------------
+  - name: Rainy seasons by county
+    description: Long and short rains for every county against the 1991-2020 normal, from CHIRPS v3.0.
+    parameters:
+      - {name: County, slug: county, type: string/=, field: county_name, model: County seasons}
+    cards:
+      - name: Seasons since 2016, share of normal rain
+        description: L is the long rains (March to May) and S the short rains (October to December) of each year.
+        display: table
+        layout: [0, 0, 24, 14]
+        sql: |
+          select county_name as "County",
+            {% for y in range(2016, 2027) %}{% for s in ['Long', 'Short'] %}{% if not (y == 2026 and s == 'Short') %}
+            max(share_of_normal) filter (where year = {{ y }} and season = '{{ s }} rains') as "{{ s[0] }}{{ y % 100 }}"{% if not (y == 2026 and s == 'Long') %},{% endif %}
+            {% endif %}{% endfor %}{% endfor %}
+          from marts.mart_county_seasons
+          group by county_name
+          order by county_name
+        viz:
+          table.column_formatting:
+            - {columns: ["L16", "S16", "L17", "S17", "L18", "S18", "L19", "S19", "L20", "S20", "L21", "S21", "L22", "S22", "L23", "S23", "L24", "S24", "L25", "S25", "L26"], type: range, colors: ["#B4462F", "#F7F9FC", "#2F6FAD"],
+               min_type: custom, min_value: 0.3, max_type: custom, max_value: 1.7, highlight_row: false}
+          column_settings:
+            '["name","L16"]': {number_style: percent, decimals: 0}
+            '["name","S16"]': {number_style: percent, decimals: 0}
+            '["name","L17"]': {number_style: percent, decimals: 0}
+            '["name","S17"]': {number_style: percent, decimals: 0}
+            '["name","L18"]': {number_style: percent, decimals: 0}
+            '["name","S18"]': {number_style: percent, decimals: 0}
+            '["name","L19"]': {number_style: percent, decimals: 0}
+            '["name","S19"]': {number_style: percent, decimals: 0}
+            '["name","L20"]': {number_style: percent, decimals: 0}
+            '["name","S20"]': {number_style: percent, decimals: 0}
+            '["name","L21"]': {number_style: percent, decimals: 0}
+            '["name","S21"]': {number_style: percent, decimals: 0}
+            '["name","L22"]': {number_style: percent, decimals: 0}
+            '["name","S22"]': {number_style: percent, decimals: 0}
+            '["name","L23"]': {number_style: percent, decimals: 0}
+            '["name","S23"]': {number_style: percent, decimals: 0}
+            '["name","L24"]': {number_style: percent, decimals: 0}
+            '["name","S24"]': {number_style: percent, decimals: 0}
+            '["name","L25"]': {number_style: percent, decimals: 0}
+            '["name","S25"]': {number_style: percent, decimals: 0}
+            '["name","L26"]': {number_style: percent, decimals: 0}
+      - name: Poor seasons by county since 2006
+        source: model:County seasons
+        display: row
+        layout: [0, 14, 10, 16]
+        query:
+          aggregation: [[count]]
+          breakout: ["@county_name"]
+          filter: ["and", ["=", "@is_poor", true], [">=", "@year", 2006]]
+          order-by: [["desc", [aggregation, 0]]]
+          limit: 20
+        viz:
+          graph.x_axis.title_text: ""
+          graph.y_axis.title_text: ""
+          graph.show_values: true
+      - name: Driest seasons on record
+        source: model:County seasons
+        display: table
+        layout: [10, 14, 14, 16]
+        query:
+          fields: ["@county_name", "@season_label", "@rain_mm", "@normal_mm", "@share_of_normal"]
+          order-by: [["asc", "@share_of_normal"]]
+          limit: 40
+        viz:
+          column_settings:
+            '["name","rain_mm"]': {decimals: 0}
+            '["name","normal_mm"]': {decimals: 0}
+
+  # -------------------------------------------------------------------------------------------
+  - name: Price series
+    description: Every maize price series used, wholesale and retail, in shillings per kilogram.
+    parameters:
+      - {name: Series, slug: series, type: string/=, field: series_name, model: Maize prices}
+    cards:
+      - name: Price per kg, nominal
+        source: model:Maize prices
+        display: line
+        layout: [0, 0, 24, 9]
+        query: {aggregation: [[avg, "@price_per_kg"]], breakout: ["@month|month", "@series_name"]}
+        viz: {graph.x_axis.title_text: "", graph.y_axis.title_text: ""}
+      - name: Dry-county towns against Nairobi wholesale
+        description: Retail price in each town divided by the Nairobi wholesale price in the same month, yearly average.
+        display: line
+        layout: [0, 9, 12, 8]
+        sql: |
+          with n as (select month, price_per_kg as nairobi from marts.mart_maize_prices_monthly where series_id = 'nairobi')
+          select date_trunc('year', p.month)::date as "Year", p.series_name as "Town", round(avg(p.price_per_kg / n.nairobi)::numeric, 2) as "Times Nairobi"
+          from marts.mart_maize_prices_monthly p join n using (month)
+          where p.series_id in ('lodwar', 'mandera', 'marsabit', 'kitui')
+          group by 1, 2 order by 1, 2
+        viz: {graph.dimensions: ["Year", "Town"], graph.metrics: ["Times Nairobi"], graph.x_axis.title_text: "", graph.y_axis.title_text: ""}
+      - name: Series
+        display: table
+        layout: [12, 9, 12, 8]
+        sql: |
+          select series_name as "Series", kind as "Kind", county_name as "County",
+                 to_char(min(month) filter (where price_per_kg is not null), 'Mon YYYY') as "From",
+                 to_char(max(month) filter (where price_per_kg is not null), 'Mon YYYY') as "To",
+                 count(price_per_kg) as "Months with a price",
+                 count(*) - count(price_per_kg) as "Gaps"
+          from marts.mart_maize_prices_monthly
+          group by series_name, kind, county_name
+          order by kind desc, series_name
+
+  # -------------------------------------------------------------------------------------------
+  - name: Data checks
+    description: Where series were joined, how the rainfall compares with WFP's own figures, and every problem found in the sources.
+    cards:
+      - name: Where a series changes market or unit
+        display: table
+        layout: [0, 0, 24, 7]
+        sql: |
+          select series_name as "Series", old_source as "Before", new_source as "After",
+                 to_char(switch_month, 'Mon YYYY') as "Switch", overlap_months as "Months quoted in both",
+                 mean_ratio as "New ÷ old, average", min_ratio as "Lowest", max_ratio as "Highest"
+          from marts.mart_series_splices order by series_name
+      - name: Rainfall against WFP's figures
+        description: Correlation between three-month rainfall as a share of normal here and in WFP's CHIRPS v2 indicators, 1991 to 2026.
+        display: table
+        layout: [0, 7, 9, 9]
+        sql: |
+          select county_name as "County", correlation as "Correlation", months as "Months"
+          from marts.mart_rainfall_crosscheck order by correlation
+      - name: Problems found in the sources
+        display: table
+        layout: [9, 7, 15, 9]
+        sql: |
+          select issue as "Problem", source as "Source", count(*) as "Cases", min(detail) as "Example"
+          from marts.mart_data_quality_issues group by 1, 2 order by 3 desc

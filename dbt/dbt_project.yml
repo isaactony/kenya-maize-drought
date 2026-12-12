@@ -1,0 +1,45 @@
+name: maize_drought
+version: "1.0.0"
+profile: maize_drought
+config-version: 2
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # The climate normal every anomaly is measured against.
+  normal_from_year: 1991
+  normal_to_year: 2020
+  # A season with less than this share of its normal rainfall counts as poor.
+  poor_season_share: 0.75
+  # Prices are restated in shillings of this year.
+  real_price_year: 2025
+
+models:
+  maize_drought:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+      +grants:
+        select: ["metabase_reader"]
+
+seeds:
+  maize_drought:
+    +schema: reference
+    counties:
+      +column_types: {county_code: integer}
+    price_series:
+      +column_types: {county_code: integer, valid_from: date, valid_to: date}
+    maize_belt:
+      +column_types: {county_code: integer}
+    units:
+      +column_types: {kg: numeric}

@@ -1,0 +1,12 @@
+maize_drought:
+  target: dev
+  outputs:
+    dev:
+      type: postgres
+      host: "{{ env_var('WAREHOUSE_HOST', 'localhost') }}"
+      port: "{{ env_var('WAREHOUSE_PORT', '5440') | int }}"
+      dbname: "{{ env_var('WAREHOUSE_DB', 'maize_drought') }}"
+      user: "{{ env_var('WAREHOUSE_USER', 'health_admin') }}"
+      password: "{{ env_var('WAREHOUSE_PASSWORD') }}"
+      schema: marts
+      threads: 4

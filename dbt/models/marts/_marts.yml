@@ -1,0 +1,25 @@
+version: 2
+
+models:
+  - name: dim_county
+    tests:
+      - dbt_utils_free_row_count: {expected: 47}
+    columns:
+      - name: county_code
+        tests: [unique, not_null]
+  - name: mart_county_seasons
+    columns:
+      - name: share_of_normal
+        tests: [not_null]
+  - name: mart_maize_prices_monthly
+    columns:
+      - name: series_id
+        tests: [not_null]
+  - name: mart_seasons_national
+    columns:
+      - name: season_label
+        tests: [unique, not_null]
+  - name: mart_series_splices
+    columns:
+      - name: series_id
+        tests: [unique]
